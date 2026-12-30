@@ -1,0 +1,27 @@
+version: 1
+environment:
+  packages: [python-3.13, git]
+checks:
+  no-silent-weakening:
+    # Compare this PR against its base. In Chainguard Checks the working
+    # tree is the PR head; origin/main is the usual base ref. If your
+    # default branch differs, change the ref. No network egress is
+    # declared: the scanner is standard-library only and runs offline.
+    script: |
+      set -eu
+      base_ref=""
+      for ref in origin/main origin/master main master; do
+        if git rev-parse --verify --quiet "$ref" >/dev/null; then
+          base_ref="$ref"
+          break
+        fi
+      done
+      if [ -z "$base_ref" ]; then
+        echo "No base ref found (origin/main, main, ...); cannot diff."
+        echo "Fetch the base branch or set base_ref explicitly."
+        exit 2
+      fi
+      echo "Comparing HEAD against $base_ref"
+      python3 -m no_silent_weakening --repo . --base-ref "$base_ref"
+  unit-tests:
+    cmd: python3 -m unittest discover -s tests -v
